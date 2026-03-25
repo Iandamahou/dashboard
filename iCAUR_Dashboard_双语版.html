@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iCAUR Social Media Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0f12;--bg2:#13161b;--bg3:#1a1e25;--bg4:#21262f;--border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.12);--text:#e8eaf0;--text2:#8b909e;--text3:#555b68;--accent:#4f9cf9;--accent2:#3d7fd4;--green:#3dd68c;--red:#f76b6b;--amber:#f5a623;--ins:#e1306c;--fb:#1877f2;--li:#0a66c2;--tt:#69c9d0;--yt:#ff0000;--x:#aaaaaa;--r:8px;--r2:12px;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px}
+.shell{display:flex;min-height:100vh}
+.sidebar{width:220px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);padding:24px 0;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.main{flex:1;padding:28px 32px;overflow:hidden}
+.logo{padding:0 20px 24px;border-bottom:1px solid var(--border);margin-bottom:20px}
+.logo-mark{font-size:11px;font-weight:500;letter-spacing:.12em;color:var(--text3);text-transform:uppercase;margin-bottom:4px}
+.logo-name{font-size:17px;font-weight:500;color:var(--text);line-height:1.25}
+.logo-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.nav-section{padding:0 12px;margin-bottom:4px}
+.nav-label{font-size:10px;letter-spacing:.1em;color:var(--text3);text-transform:uppercase;padding:0 8px;margin-bottom:6px;margin-top:12px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r);cursor:pointer;color:var(--text2);font-size:13px;transition:all .15s;border:1px solid transparent}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--bg4);color:var(--text);border-color:var(--border2)}
+.nav-icon{width:16px;text-align:center;font-size:13px}
+.sidebar-footer{margin-top:auto;padding:16px 20px 0;border-top:1px solid var(--border)}
+.week-ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.week-label{font-family:'DM Mono',monospace;font-size:11px;color:var(--text2)}
+.wbtn{background:none;border:1px solid var(--border2);border-radius:6px;color:var(--text2);cursor:pointer;padding:3px 8px;font-size:13px;transition:all .15s}
+.wbtn:hover{background:var(--bg4);color:var(--text)}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+.page-title{font-size:20px;font-weight:500;color:var(--text)}
+.page-sub{font-size:13px;color:var(--text3);margin-top:2px}
+.topbar-actions{display:flex;gap:8px;align-items:center}
+.btn{padding:8px 16px;border-radius:var(--r);font-size:13px;font-family:'DM Sans',sans-serif;cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);transition:all .15s}
+.btn:hover{background:var(--bg4);color:var(--text)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:var(--accent2);border-color:var(--accent2)}
+.btn-green{background:rgba(61,214,140,.15);color:var(--green);border-color:rgba(61,214,140,.25)}
+.btn-green:hover{background:rgba(61,214,140,.22)}
+/* Lang toggle */
+.lang-toggle{display:flex;background:var(--bg4);border-radius:20px;padding:3px;border:1px solid var(--border2)}
+.lang-btn{padding:4px 12px;border-radius:16px;font-size:12px;cursor:pointer;color:var(--text2);transition:all .15s;border:none;background:none;font-family:'DM Sans',sans-serif}
+.lang-btn.active{background:var(--accent);color:#fff}
+/* Cards */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.kcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:16px 18px}
+.kcard-label{font-size:11px;color:var(--text3);letter-spacing:.04em;margin-bottom:8px}
+.kcard-value{font-size:24px;font-weight:400;font-family:'DM Mono',monospace;color:var(--text);line-height:1}
+.kcard-delta{font-size:11px;margin-top:6px}
+.delta-up{color:var(--green)}.delta-dn{color:var(--red)}.delta-fl{color:var(--text3)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.grid-65{display:grid;grid-template-columns:1.8fr 1fr;gap:16px;margin-bottom:20px}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:18px 20px}
+.card-title{font-size:11px;font-weight:500;color:var(--text2);letter-spacing:.04em;margin-bottom:14px;text-transform:uppercase}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{color:var(--text3);font-weight:500;text-align:right;padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px;letter-spacing:.04em}
+.tbl th:first-child{text-align:left}
+.tbl td{padding:9px 10px;text-align:right;color:var(--text);border-bottom:1px solid var(--border)}
+.tbl td:first-child{text-align:left}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,.02)}
+.plat-cell{display:flex;align-items:center;gap:8px}
+.pdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:20px;font-family:'DM Mono',monospace}
+.tag-up{background:rgba(61,214,140,.15);color:var(--green)}
+.tag-dn{background:rgba(247,107,107,.15);color:var(--red)}
+.tag-fl{background:var(--bg4);color:var(--text3)}
+.dealer-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.dealer-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:16px}
+.dealer-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.dealer-name{font-size:14px;font-weight:500}
+.dealer-city{font-size:11px;color:var(--text3);margin-top:1px}
+.live-pill{font-size:10px;padding:3px 9px;border-radius:20px;background:rgba(247,107,107,.15);color:var(--red)}
+.dealer-stat{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px}
+.dealer-stat:last-child{border-bottom:none}
+.dstat-l{color:var(--text3)}
+.dstat-v{font-weight:500;font-family:'DM Mono',monospace}
+.kpi-edit-panel{display:none;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r2);padding:20px;margin-bottom:24px}
+.kpi-edit-panel.show{display:block}
+.kpi-edit-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px}
+.kpi-field{display:flex;flex-direction:column;gap:5px}
+.kpi-field label{font-size:11px;color:var(--text3);letter-spacing:.03em}
+.kpi-field input{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);padding:8px 10px;color:var(--text);font-size:13px;font-family:'DM Mono',monospace;outline:none;transition:border-color .15s}
+.kpi-field input:focus{border-color:var(--accent)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);padding:24px;width:580px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal h3{font-size:15px;font-weight:500;margin-bottom:18px}
+.modal-tabs{display:flex;gap:4px;background:var(--bg3);padding:4px;border-radius:var(--r);margin-bottom:18px}
+.mtab{flex:1;padding:7px;text-align:center;font-size:12px;cursor:pointer;border-radius:6px;color:var(--text2);transition:all .15s}
+.mtab.active{background:var(--bg4);color:var(--text)}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mfield{display:flex;flex-direction:column;gap:4px}
+.mfield label{font-size:11px;color:var(--text3)}
+.mfield input{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:8px 10px;color:var(--text);font-size:13px;font-family:'DM Mono',monospace;outline:none}
+.mfield input:focus{border-color:var(--accent)}
+.modal-actions{display:flex;gap:8px;margin-top:18px;justify-content:flex-end}
+.view{display:none}.view.active{display:block}
+.sec-title{font-size:11px;font-weight:500;letter-spacing:.08em;color:var(--text3);text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.src-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:12px}
+.src-label{color:var(--text2);flex:0 0 90px}
+.src-bar{flex:1;height:4px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.src-fill{height:100%;border-radius:2px}
+.src-val{font-family:'DM Mono',monospace;color:var(--text);flex:0 0 36px;text-align:right;font-size:12px}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+@media print{.sidebar,.topbar-actions,.modal-bg{display:none!important}.main{padding:0}.view{display:block!important}body{background:white;color:black}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">iCAUR UAE</div>
+    <div class="logo-name" id="sb-logo-name">社媒矩阵管理看板</div>
+    <div class="logo-sub">Middle East Region</div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label" id="sb-nav-label-views">视图</div>
+    <div class="nav-item active" data-view="overview" onclick="switchView(this)">
+      <span class="nav-icon">◈</span><span data-t="nav_overview">总览</span>
+    </div>
+    <div class="nav-item" data-view="official" onclick="switchView(this)">
+      <span class="nav-icon">⊞</span><span data-t="nav_official">官方账号</span>
+    </div>
+    <div class="nav-item" data-view="dealer" onclick="switchView(this)">
+      <span class="nav-icon">◎</span><span data-t="nav_dealer">经销商 + 直播</span>
+    </div>
+    <div class="nav-item" data-view="website" onclick="switchView(this)">
+      <span class="nav-icon">◻</span><span data-t="nav_website">官网数据</span>
+    </div>
+    <div class="nav-item" data-view="kpi" onclick="switchView(this)">
+      <span class="nav-icon">◇</span><span data-t="nav_kpi">KPI 进度</span>
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label" data-t="sb_platforms">平台</div>
+    <div class="nav-item" onclick="switchView(document.querySelector('[data-view=official]'))"><span class="pdot" style="background:var(--ins)"></span>Instagram</div>
+    <div class="nav-item" onclick="switchView(document.querySelector('[data-view=official]'))"><span class="pdot" style="background:var(--fb)"></span>Facebook</div>
+    <div class="nav-item" onclick="switchView(document.querySelector('[data-view=official]'))"><span class="pdot" style="background:var(--li)"></span>LinkedIn</div>
+    <div class="nav-item" onclick="switchView(document.querySelector('[data-view=official]'))"><span class="pdot" style="background:var(--tt)"></span>TikTok</div>
+    <div class="nav-item" onclick="switchView(document.querySelector('[data-view=official]'))"><span class="pdot" style="background:var(--yt)"></span>YouTube</div>
+    <div class="nav-item" onclick="switchView(document.querySelector('[data-view=official]'))"><span class="pdot" style="background:var(--x)"></span>X</div>
+  </div>
+  <div class="sidebar-footer">
+    <div style="font-size:11px;color:var(--text3)" data-t="sb_week_label">当前统计周</div>
+    <div class="week-ctrl">
+      <button class="wbtn" onclick="changeWeek(-1)">‹</button>
+      <span class="week-label" id="wlabel">–</span>
+      <button class="wbtn" onclick="changeWeek(1)">›</button>
+    </div>
+  </div>
+</nav>
+
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="page-title"></div>
+      <div class="page-sub" id="page-sub"></div>
+    </div>
+    <div class="topbar-actions">
+      <div class="lang-toggle">
+        <button class="lang-btn active" onclick="setLang('zh')">中文</button>
+        <button class="lang-btn" onclick="setLang('en')">EN</button>
+      </div>
+      <button class="btn" onclick="openInput()" data-t="btn_input">+ 录入数据</button>
+      <button class="btn btn-green" onclick="exportExcel()">↓ Excel</button>
+      <button class="btn btn-primary" onclick="exportPDF()" data-t="btn_pdf">↓ PDF 周报</button>
+    </div>
+  </div>
+
+  <div class="kpi-edit-panel" id="kpiPanel">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div style="font-size:13px;font-weight:500" data-t="kpi_edit_title">编辑 KPI 目标值</div>
+      <button class="btn" onclick="saveKPI()" data-t="btn_save">保存</button>
+    </div>
+    <div class="kpi-edit-grid" id="kpiEditGrid"></div>
+  </div>
+
+  <div id="view-overview" class="view active"></div>
+  <div id="view-official" class="view"></div>
+  <div id="view-dealer" class="view"></div>
+  <div id="view-website" class="view"></div>
+  <div id="view-kpi" class="view"></div>
+</main>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 data-t="modal_title">录入本周数据</h3>
+    <div class="modal-tabs">
+      <div class="mtab active" data-mt="official" onclick="switchModalTab(this)" data-t="tab_official">官方账号</div>
+      <div class="mtab" data-mt="dealer" onclick="switchModalTab(this)" data-t="tab_dealer">经销商</div>
+      <div class="mtab" data-mt="website" onclick="switchModalTab(this)" data-t="tab_website">官网</div>
+    </div>
+    <div id="modal-fields"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()" data-t="btn_cancel">取消</button>
+      <button class="btn btn-primary" onclick="saveModal()" data-t="btn_save">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── i18n ─────────────────────────────────────────────────
+const T = {
+  zh: {
+    nav_overview:'总览', nav_official:'官方账号', nav_dealer:'经销商 + 直播',
+    nav_website:'官网数据', nav_kpi:'KPI 进度',
+    sb_platforms:'平台', sb_week_label:'当前统计周', sb_logo_name:'社媒矩阵管理看板',
+    btn_input:'+ 录入数据', btn_pdf:'↓ PDF 周报', btn_save:'保存', btn_cancel:'取消',
+    btn_edit_kpi:'编辑 KPI 目标', kpi_edit_title:'编辑 KPI 目标值',
+    modal_title:'录入本周数据',
+    tab_official:'官方账号', tab_dealer:'经销商', tab_website:'官网',
+    // Page titles
+    title_overview:'全渠道总览', title_official:'官方账号详情',
+    title_dealer:'经销商 + 直播', title_website:'官网数据', title_kpi:'KPI 完成进度',
+    sub_overview:'iCAUR UAE · 官方 + 经销商 + 官网',
+    sub_official:'Instagram · Facebook · LinkedIn · TikTok · YouTube · X',
+    sub_dealer:'OBY · Dubai · Sharjah + 直播数据',
+    sub_website:'访问量 · 留资 · 流量来源',
+    sub_kpi:'季度目标 vs 实际完成',
+    // Metrics
+    total_reach:'全渠道总触达', total_followers:'全渠道粉丝净增', avg_er:'均互动率', total_leads:'总留资线索',
+    reach:'触达', er:'互动率', followers:'粉丝净增', posts:'发帖', special:'特殊指标', wow:'周环比',
+    platform:'平台', impressions:'曝光量', clicks:'点击数', completion:'完播率',
+    // Overview
+    ov_reach_chart:'官方平台 — 触达 + 互动率', ov_dealer_chart:'经销商粉丝净增',
+    ov_table:'各平台核心指标一览',
+    // Official
+    off_reach_trend:'近8周触达趋势', off_er_trend:'近8周互动率趋势', off_detail:'平台明细（本周）',
+    off_target:'目标', off_best_reach:'最高触达平台', off_best_er:'最高互动率',
+    off_total_posts:'总发帖数', off_tt_comp:'TikTok完播率',
+    // Dealer
+    deal_live_summary:'直播数据汇总', deal_lives:'直播场次', deal_viewers:'总观看', deal_avg_view:'场均观看',
+    deal_leads:'留资线索', deal_leads_per:'场均留资', deal_total:'合计',
+    deal_trend:'经销商近8周留资趋势',
+    // Website
+    web_sessions:'周访问量', web_users:'独立用户', web_leads:'留资线索', web_bounce:'跳出率',
+    web_trend:'近8周访问 + 留资趋势', web_src:'流量来源分布',
+    web_improve:'改善', web_rise:'上升',
+    src_social:'社媒引流', src_search:'搜索', src_direct:'直接访问', src_other:'其他',
+    // KPI
+    kpi_quarterly:'季度 KPI 完成进度',
+    kpi_reach:'全渠道季度总触达', kpi_fol:'季度粉丝净增（全渠道）',
+    kpi_web_leads:'季度官网留资', kpi_dealer_leads:'季度直播留资',
+    kpi_ins_er:'Instagram 互动率（本周）', kpi_tt:'TikTok 完播率（本周）',
+    kpi_achieved:'已达标', kpi_good:'进度良好', kpi_watch:'需关注', kpi_behind:'落后',
+    kpi_weekly:'本周实际值', kpi_cumulative:'周累计',
+    kpi_leads_chart:'累计留资进度（周度）',
+    kpi_web_leads_label:'官网留资（累计）', kpi_dealer_leads_label:'直播留资（累计）',
+    // KPI field labels
+    kpi_ins_er_l:'Instagram 互动率目标 %', kpi_fb_er_l:'Facebook 互动率目标 %',
+    kpi_li_er_l:'LinkedIn 互动率目标 %', kpi_tt_comp_l:'TikTok 完播率目标 %',
+    kpi_total_reach_l:'季度总触达目标', kpi_total_fol_l:'季度粉丝净增目标',
+    kpi_web_leads_l:'季度官网留资目标', kpi_dealer_leads_l:'季度直播留资目标',
+    // Input fields
+    if_reach:'触达', if_er:'互动率%', if_fol:'粉丝净增', if_posts:'发帖数',
+    if_clicks:'点击数', if_watch:'观看分钟', if_impr:'曝光量', if_comp:'完播率%', if_subs:'订阅净增',
+    if_lives:'直播场次', if_live_viewers:'直播观看', if_live_leads:'直播留资',
+    if_sessions:'周访问量', if_users:'独立用户', if_leads:'留资线索', if_bounce:'跳出率%',
+    if_src_social:'社媒引流%', if_src_search:'搜索流量%', if_src_direct:'直接访问%', if_src_other:'其他来源%',
+    // PDF
+    pdf_title:'社媒矩阵周报', pdf_generated:'Generated',
+    pdf_official:'官方账号', pdf_dealer:'经销商 + 直播', pdf_website:'官网数据',
+    pdf_footer:'iCAUR UAE · 社媒矩阵管理看板',
+    pdf_period:'数据周期',
+    vs_lw:'vs 上周', flat:'持平', weekly_stats:'本周',
+  },
+  en: {
+    nav_overview:'Overview', nav_official:'Official Accounts', nav_dealer:'Dealers + Live',
+    nav_website:'Website', nav_kpi:'KPI Progress',
+    sb_platforms:'Platforms', sb_week_label:'Current Week', sb_logo_name:'Social Media Dashboard',
+    btn_input:'+ Enter Data', btn_pdf:'↓ PDF Report', btn_save:'Save', btn_cancel:'Cancel',
+    btn_edit_kpi:'Edit KPI Targets', kpi_edit_title:'Edit KPI Target Values',
+    modal_title:'Enter Weekly Data',
+    tab_official:'Official', tab_dealer:'Dealers', tab_website:'Website',
+    title_overview:'All Channels Overview', title_official:'Official Accounts',
+    title_dealer:'Dealers + Livestream', title_website:'Website Analytics', title_kpi:'KPI Progress',
+    sub_overview:'iCAUR UAE · Official + Dealers + Website',
+    sub_official:'Instagram · Facebook · LinkedIn · TikTok · YouTube · X',
+    sub_dealer:'OBY · Dubai · Sharjah + Livestream Data',
+    sub_website:'Sessions · Leads · Traffic Sources',
+    sub_kpi:'Quarterly Targets vs Actual',
+    total_reach:'Total Reach', total_followers:'Follower Growth', avg_er:'Avg. Eng. Rate', total_leads:'Total Leads',
+    reach:'Reach', er:'Eng. Rate', followers:'Followers +/-', posts:'Posts', special:'Special Metric', wow:'WoW',
+    platform:'Platform', impressions:'Impressions', clicks:'Clicks', completion:'Completion',
+    ov_reach_chart:'Official Platforms — Reach + Engagement Rate', ov_dealer_chart:'Dealer Follower Growth',
+    ov_table:'All Platforms Overview',
+    off_reach_trend:'8-Week Reach Trend', off_er_trend:'8-Week Engagement Rate Trend', off_detail:'Platform Detail (This Week)',
+    off_target:'Target', off_best_reach:'Top Reach Platform', off_best_er:'Top Engagement Rate',
+    off_total_posts:'Total Posts', off_tt_comp:'TikTok Completion Rate',
+    deal_live_summary:'Livestream Summary', deal_lives:'Sessions', deal_viewers:'Total Views', deal_avg_view:'Avg. Views',
+    deal_leads:'Leads', deal_leads_per:'Leads/Session', deal_total:'Total',
+    deal_trend:'Dealer Livestream Leads — 8 Weeks',
+    web_sessions:'Weekly Sessions', web_users:'Unique Users', web_leads:'Leads', web_bounce:'Bounce Rate',
+    web_trend:'8-Week Sessions + Leads', web_src:'Traffic Sources',
+    web_improve:'Improved', web_rise:'Increased',
+    src_social:'Social', src_search:'Search', src_direct:'Direct', src_other:'Other',
+    kpi_quarterly:'Quarterly KPI Progress',
+    kpi_reach:'Total Quarterly Reach', kpi_fol:'Quarterly Follower Growth',
+    kpi_web_leads:'Quarterly Website Leads', kpi_dealer_leads:'Quarterly Livestream Leads',
+    kpi_ins_er:'Instagram Eng. Rate (This Week)', kpi_tt:'TikTok Completion Rate (This Week)',
+    kpi_achieved:'On Target', kpi_good:'On Track', kpi_watch:'Monitor', kpi_behind:'Behind',
+    kpi_weekly:'This week', kpi_cumulative:'weeks cumulative',
+    kpi_leads_chart:'Cumulative Leads Progress',
+    kpi_web_leads_label:'Website Leads (Cumulative)', kpi_dealer_leads_label:'Livestream Leads (Cumulative)',
+    kpi_ins_er_l:'Instagram Eng. Rate Target %', kpi_fb_er_l:'Facebook Eng. Rate Target %',
+    kpi_li_er_l:'LinkedIn Eng. Rate Target %', kpi_tt_comp_l:'TikTok Completion Rate Target %',
+    kpi_total_reach_l:'Quarterly Total Reach Target', kpi_total_fol_l:'Quarterly Follower Growth Target',
+    kpi_web_leads_l:'Quarterly Website Leads Target', kpi_dealer_leads_l:'Quarterly Livestream Leads Target',
+    if_reach:'Reach', if_er:'Eng. Rate %', if_fol:'Follower Change', if_posts:'Posts',
+    if_clicks:'Clicks', if_watch:'Watch Minutes', if_impr:'Impressions', if_comp:'Completion %', if_subs:'Subs Change',
+    if_lives:'Livestream Sessions', if_live_viewers:'Livestream Views', if_live_leads:'Livestream Leads',
+    if_sessions:'Weekly Sessions', if_users:'Unique Users', if_leads:'Leads', if_bounce:'Bounce Rate %',
+    if_src_social:'Social Traffic %', if_src_search:'Search Traffic %', if_src_direct:'Direct Traffic %', if_src_other:'Other Traffic %',
+    pdf_title:'Social Media Weekly Report', pdf_generated:'Generated',
+    pdf_official:'Official Accounts', pdf_dealer:'Dealers + Livestream', pdf_website:'Website',
+    pdf_footer:'iCAUR UAE · Social Media Dashboard',
+    pdf_period:'Period',
+    vs_lw:'vs last week', flat:'No change', weekly_stats:'this week',
+  }
+};
+
+let lang = localStorage.getItem('icaur_lang') || 'zh';
+function t(k){ return T[lang][k] || T['zh'][k] || k; }
+
+function setLang(l){
+  lang = l;
+  localStorage.setItem('icaur_lang', l);
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.toggle('active', b.textContent.trim()===(l==='zh'?'中文':'EN')));
+  // Update static data-t elements
+  document.querySelectorAll('[data-t]').forEach(el=>{
+    const key = el.getAttribute('data-t');
+    if(T[lang][key]) el.textContent = T[lang][key];
+  });
+  document.getElementById('sb-logo-name').textContent = t('sb_logo_name');
+  document.documentElement.lang = l==='zh'?'zh-CN':'en';
+  render();
+  // Update page title/sub
+  updatePageMeta();
+}
+
+function applyStaticTranslations(){
+  document.querySelectorAll('[data-t]').forEach(el=>{
+    const key=el.getAttribute('data-t');
+    if(T[lang][key]) el.textContent=T[lang][key];
+  });
+  document.getElementById('sb-logo-name').textContent=t('sb_logo_name');
+}
+
+// ── Data ─────────────────────────────────────────────────
+const PLATS=[
+  {id:'ins',name:'Instagram',color:'#e1306c'},
+  {id:'fb', name:'Facebook', color:'#1877f2'},
+  {id:'li', name:'LinkedIn', color:'#0a66c2'},
+  {id:'tt', name:'TikTok',   color:'#69c9d0'},
+  {id:'yt', name:'YouTube',  color:'#ff0000'},
+  {id:'x',  name:'X',        color:'#aaaaaa'},
+];
+const DEALERS=[
+  {id:'oby',name:'OBY',    city:'Abu Dhabi',color:'#3dd68c'},
+  {id:'dxb',name:'Dubai',  city:'Dubai',    color:'#4f9cf9'},
+  {id:'shj',name:'Sharjah',city:'Sharjah',  color:'#f5a623'},
+];
+
+let KPI=JSON.parse(localStorage.getItem('icaur_kpi')||'null')||{ins_er:3.0,fb_er:1.5,li_er:2.0,tt_completion:45,total_reach:800000,total_followers:2000,web_leads:400,dealer_live_leads:150};
+
+function buildWeekKey(offset=0){const d=new Date();d.setDate(d.getDate()-d.getDay()+1-offset*7);return d.toISOString().slice(0,10);}
+const WEEKS=Array.from({length:8},(_,i)=>buildWeekKey(7-i));
+
+function rnd(b,v){return Math.round(b+(Math.random()-.5)*v*2)}
+function rndF(b,v,dec=2){return +((b+(Math.random()-.5)*v*2).toFixed(dec))}
+
+let DB=JSON.parse(localStorage.getItem('icaur_db')||'null');
+if(!DB){
+  DB={};
+  WEEKS.forEach(wk=>{
+    DB[wk]={
+      ins:{reach:rnd(18000,3000),er:rndF(2.8,.6),followers:rnd(180,60),posts:rnd(5,2),impressions:rnd(28000,5000)},
+      fb: {reach:rnd(22000,4000),er:rndF(1.6,.5),followers:rnd(90,40), posts:rnd(4,1),impressions:rnd(35000,6000)},
+      li: {reach:rnd(8000,2000), er:rndF(1.8,.4),followers:rnd(55,25), posts:rnd(3,1),clicks:rnd(420,120)},
+      tt: {reach:rnd(38000,8000),er:rndF(4.2,1), followers:rnd(320,120),posts:rnd(4,1),completion:rndF(42,8,1)},
+      yt: {reach:rnd(12000,3000),er:rndF(3.1,.8),followers:rnd(75,30), posts:rnd(2,1),watch_min:rnd(18000,4000)},
+      x:  {reach:rnd(5000,1500), er:rndF(1.2,.4),followers:rnd(35,15), posts:rnd(6,2),impressions:rnd(8000,2000)},
+      oby:{followers:rnd(220,60), posts:rnd(8,3), er:rndF(2.2,.5),lives:rnd(2,1),live_viewers:rnd(380,120),live_leads:rnd(12,6)},
+      dxb:{followers:rnd(310,80), posts:rnd(10,3),er:rndF(2.5,.6),lives:rnd(2,1),live_viewers:rnd(520,150),live_leads:rnd(18,8)},
+      shj:{followers:rnd(150,40), posts:rnd(6,2), er:rndF(1.9,.5),lives:rnd(1,1),live_viewers:rnd(220,80), live_leads:rnd(7,4)},
+      web:{sessions:rnd(6200,1200),users:rnd(4800,900),leads:rnd(85,30),bounce:rndF(52,8,1),src_social:28,src_search:35,src_direct:22,src_other:15},
+    };
+  });
+  localStorage.setItem('icaur_db',JSON.stringify(DB));
+}
+
+let curIdx=WEEKS.length-1, curView='overview', curModalTab='official', charts={};
+
+function gd(){return DB[WEEKS[curIdx]]||{}}
+function gp(){return curIdx>0?DB[WEEKS[curIdx-1]]:null}
+
+function fmtNum(v){if(v===undefined||v===null)return'—';if(v>=10000)return(v/10000).toFixed(1)+'w';return v.toLocaleString();}
+function fmtPct(v){return v===undefined?'—':v.toFixed(1)+'%'}
+
+function deltaInfo(cur,prev,k){
+  if(!prev||prev[k]===undefined||!cur||cur[k]===undefined)return{pct:null,cls:'delta-fl',txt:'—'};
+  const d=Math.round((cur[k]-prev[k])/(prev[k]||1)*100);
+  const vsLw=t('vs_lw');
+  if(d>0)return{pct:d,cls:'delta-up',txt:'▲'+d+'% '+vsLw};
+  if(d<0)return{pct:d,cls:'delta-dn',txt:'▼'+Math.abs(d)+'% '+vsLw};
+  return{pct:0,cls:'delta-fl',txt:t('flat')};
+}
+function deltaTag(cur,prev,k){
+  if(!prev)return'';
+  const{pct}=deltaInfo(cur,prev,k);
+  if(pct===null)return'';
+  const tc=pct>0?'tag-up':pct<0?'tag-dn':'tag-fl';
+  return`<span class="tag ${tc}">${pct>0?'▲':'▼'}${Math.abs(pct)}%</span>`;
+}
+
+function wlabelStr(wk){
+  if(!wk)return'—';
+  const d=new Date(wk),e=new Date(d);e.setDate(d.getDate()+6);
+  const fmt=v=>`${v.getMonth()+1}/${v.getDate()}`;
+  return`${fmt(d)} – ${fmt(e)}`;
+}
+function saveDB(){localStorage.setItem('icaur_db',JSON.stringify(DB));}
+function destroyChart(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+function mkChart(id,cfg){destroyChart(id);const el=document.getElementById(id);if(el)charts[id]=new Chart(el,cfg);}
+function barColor(pct){if(pct>=100)return'#3dd68c';if(pct>=70)return'#4f9cf9';if(pct>=40)return'#f5a623';return'#f76b6b';}
+
+function changeWeek(d){
+  curIdx=Math.max(0,Math.min(WEEKS.length-1,curIdx+d));
+  document.getElementById('wlabel').textContent=wlabelStr(WEEKS[curIdx]);
+  render();
+}
+
+function updatePageMeta(){
+  const titles={overview:t('title_overview'),official:t('title_official'),dealer:t('title_dealer'),website:t('title_website'),kpi:t('title_kpi')};
+  const subs={overview:t('sub_overview'),official:t('sub_official'),dealer:t('sub_dealer'),website:t('sub_website'),kpi:t('sub_kpi')};
+  document.getElementById('page-title').textContent=titles[curView]||'';
+  document.getElementById('page-sub').textContent=subs[curView]||'';
+}
+
+function switchView(el){
+  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  curView=el.dataset.view||'overview';
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+curView).classList.add('active');
+  updatePageMeta();
+  render();
+}
+
+// ── KPI Edit ─────────────────────────────────────────────
+function getKPIDefs(){return[
+  {k:'ins_er',      l:t('kpi_ins_er_l')},
+  {k:'fb_er',       l:t('kpi_fb_er_l')},
+  {k:'li_er',       l:t('kpi_li_er_l')},
+  {k:'tt_completion',l:t('kpi_tt_comp_l')},
+  {k:'total_reach', l:t('kpi_total_reach_l')},
+  {k:'total_followers',l:t('kpi_total_fol_l')},
+  {k:'web_leads',   l:t('kpi_web_leads_l')},
+  {k:'dealer_live_leads',l:t('kpi_dealer_leads_l')},
+];}
+
+function toggleKPI(){
+  const panel=document.getElementById('kpiPanel');
+  if(!panel.classList.contains('show')){
+    const defs=getKPIDefs();
+    document.getElementById('kpiEditGrid').innerHTML=defs.map(d=>`<div class="kpi-field"><label>${d.l}</label><input type="number" id="kpi_${d.k}" value="${KPI[d.k]}" step="any"></div>`).join('');
+    panel.classList.add('show');
+  }else{panel.classList.remove('show');}
+}
+function saveKPI(){
+  getKPIDefs().forEach(d=>{const el=document.getElementById('kpi_'+d.k);if(el)KPI[d.k]=parseFloat(el.value)||0;});
+  localStorage.setItem('icaur_kpi',JSON.stringify(KPI));
+  document.getElementById('kpiPanel').classList.remove('show');
+  render();
+}
+
+// ── Input Modal ───────────────────────────────────────────
+function getModalFields(){return{
+  official:[
+    {k:'ins.reach',l:'Instagram '+t('if_reach')},{k:'ins.er',l:'Instagram '+t('if_er')},{k:'ins.followers',l:'Instagram '+t('if_fol')},{k:'ins.posts',l:'Instagram '+t('if_posts')},
+    {k:'fb.reach',l:'Facebook '+t('if_reach')},{k:'fb.er',l:'Facebook '+t('if_er')},{k:'fb.followers',l:'Facebook '+t('if_fol')},{k:'fb.posts',l:'Facebook '+t('if_posts')},
+    {k:'li.reach',l:'LinkedIn '+t('if_reach')},{k:'li.er',l:'LinkedIn '+t('if_er')},{k:'li.clicks',l:'LinkedIn '+t('if_clicks')},{k:'li.followers',l:'LinkedIn '+t('if_fol')},
+    {k:'tt.reach',l:'TikTok '+t('if_reach')},{k:'tt.er',l:'TikTok '+t('if_er')},{k:'tt.completion',l:'TikTok '+t('if_comp')},{k:'tt.followers',l:'TikTok '+t('if_fol')},
+    {k:'yt.reach',l:'YouTube '+t('if_reach')},{k:'yt.er',l:'YouTube '+t('if_er')},{k:'yt.watch_min',l:'YouTube '+t('if_watch')},{k:'yt.followers',l:'YouTube '+t('if_subs')},
+    {k:'x.reach',l:'X '+t('if_reach')},{k:'x.er',l:'X '+t('if_er')},{k:'x.impressions',l:'X '+t('if_impr')},{k:'x.followers',l:'X '+t('if_fol')},
+  ],
+  dealer:[
+    {k:'oby.followers',l:'OBY '+t('if_fol')},{k:'oby.posts',l:'OBY '+t('if_posts')},{k:'oby.lives',l:'OBY '+t('if_lives')},{k:'oby.live_viewers',l:'OBY '+t('if_live_viewers')},{k:'oby.live_leads',l:'OBY '+t('if_live_leads')},
+    {k:'dxb.followers',l:'Dubai '+t('if_fol')},{k:'dxb.posts',l:'Dubai '+t('if_posts')},{k:'dxb.lives',l:'Dubai '+t('if_lives')},{k:'dxb.live_viewers',l:'Dubai '+t('if_live_viewers')},{k:'dxb.live_leads',l:'Dubai '+t('if_live_leads')},
+    {k:'shj.followers',l:'Sharjah '+t('if_fol')},{k:'shj.posts',l:'Sharjah '+t('if_posts')},{k:'shj.lives',l:'Sharjah '+t('if_lives')},{k:'shj.live_viewers',l:'Sharjah '+t('if_live_viewers')},{k:'shj.live_leads',l:'Sharjah '+t('if_live_leads')},
+  ],
+  website:[
+    {k:'web.sessions',l:t('if_sessions')},{k:'web.users',l:t('if_users')},{k:'web.leads',l:t('if_leads')},{k:'web.bounce',l:t('if_bounce')},
+    {k:'web.src_social',l:t('if_src_social')},{k:'web.src_search',l:t('if_src_search')},{k:'web.src_direct',l:t('if_src_direct')},{k:'web.src_other',l:t('if_src_other')},
+  ],
+};}
+
+function openInput(){document.getElementById('modalBg').classList.add('show');buildModalFields();}
+function closeModal(){document.getElementById('modalBg').classList.remove('show');}
+function switchModalTab(el){
+  document.querySelectorAll('.mtab').forEach(x=>x.classList.remove('active'));el.classList.add('active');
+  curModalTab=el.dataset.mt;buildModalFields();
+}
+function buildModalFields(){
+  const wk=WEEKS[curIdx],d=DB[wk]||{},fields=getModalFields()[curModalTab]||[];
+  document.getElementById('modal-fields').innerHTML=`<div class="modal-grid">${fields.map(f=>{
+    const[p,m]=f.k.split('.');const val=(d[p]&&d[p][m]!==undefined)?d[p][m]:'';
+    return`<div class="mfield"><label>${f.l}</label><input type="number" step="any" id="mf_${f.k.replace('.','_')}" value="${val}"></div>`;
+  }).join('')}</div>`;
+}
+function saveModal(){
+  const wk=WEEKS[curIdx];if(!DB[wk])DB[wk]={};
+  const fields=getModalFields()[curModalTab]||[];
+  fields.forEach(f=>{
+    const el=document.getElementById('mf_'+f.k.replace('.','_'));
+    if(el&&el.value!==''){const[p,m]=f.k.split('.');if(!DB[wk][p])DB[wk][p]={};DB[wk][p][m]=parseFloat(el.value);}
+  });
+  saveDB();closeModal();render();
+}
+
+// ── Render helpers ────────────────────────────────────────
+function kcard(label,value,delta,cls){return`<div class="kcard"><div class="kcard-label">${label}</div><div class="kcard-value">${value}</div><div class="kcard-delta ${cls}">${delta}</div></div>`;}
+
+const chartTick={color:'#555b68',font:{size:10}};
+const chartGrid={color:'rgba(255,255,255,.04)'};
+
+// ── Overview ──────────────────────────────────────────────
+function renderOverview(){
+  const d=gd(),p=gp();
+  const totalReach=PLATS.reduce((s,pl)=>(d[pl.id]?.reach||0)+s,0);
+  const pTotalReach=p?PLATS.reduce((s,pl)=>(p[pl.id]?.reach||0)+s,0):null;
+  const totalFol=PLATS.reduce((s,pl)=>(d[pl.id]?.followers||0)+s,0)+DEALERS.reduce((s,dl)=>(d[dl.id]?.followers||0)+s,0);
+  const avgEr=(PLATS.reduce((s,pl)=>(d[pl.id]?.er||0)+s,0)/PLATS.length).toFixed(2);
+  const totalLeads=DEALERS.reduce((s,dl)=>(d[dl.id]?.live_leads||0)+s,0)+(d.web?.leads||0);
+  const pTotalLeads=p?DEALERS.reduce((s,dl)=>(p[dl.id]?.live_leads||0)+s,0)+(p.web?.leads||0):null;
+  const dr1=pTotalReach?Math.round((totalReach-pTotalReach)/pTotalReach*100):null;
+  const dr2=pTotalLeads?Math.round((totalLeads-pTotalLeads)/pTotalLeads*100):null;
+
+  document.getElementById('view-overview').innerHTML=`
+  <div class="kpi-row">
+    ${kcard(t('total_reach'),fmtNum(totalReach),dr1!==null?(dr1>=0?'▲':'▼')+Math.abs(dr1)+'% '+t('vs_lw'):t('weekly_stats'),dr1===null?'delta-fl':dr1>=0?'delta-up':'delta-dn')}
+    ${kcard(t('total_followers'),'+'+totalFol,t('weekly_stats'),'delta-up')}
+    ${kcard(t('avg_er'),avgEr+'%','6 platforms','delta-fl')}
+    ${kcard(t('total_leads'),totalLeads,dr2!==null?(dr2>=0?'▲':'▼')+Math.abs(dr2)+'% '+t('vs_lw'):t('weekly_stats'),dr2===null?'delta-fl':dr2>=0?'delta-up':'delta-dn')}
+  </div>
+  <div class="grid-65">
+    <div class="card"><div class="card-title">${t('ov_reach_chart')}</div><div style="position:relative;height:200px"><canvas id="ch-ov-reach"></canvas></div></div>
+    <div class="card"><div class="card-title">${t('ov_dealer_chart')}</div><div style="position:relative;height:200px"><canvas id="ch-ov-dealer"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">${t('ov_table')}</div>
+    <table class="tbl">
+      <tr><th>${t('platform')}</th><th>${t('reach')}</th><th>${t('er')}</th><th>${t('followers')}</th><th>${t('posts')}</th><th>${t('wow')}</th></tr>
+      ${PLATS.map(pl=>{const pd=d[pl.id]||{},pp=p?p[pl.id]:null;const erOk=(pd.er||0)>=(KPI[pl.id+'_er']||2.5);
+        return`<tr><td><div class="plat-cell"><span class="pdot" style="background:${pl.color}"></span>${pl.name}</div></td>
+        <td>${fmtNum(pd.reach)}</td><td style="color:${erOk?'#3dd68c':'#e8eaf0'}">${pd.er||0}%</td>
+        <td>${(pd.followers||0)>0?'+':''+(pd.followers||0)}</td><td>${pd.posts||0}</td><td>${deltaTag(pd,pp,'reach')}</td></tr>`;}).join('')}
+    </table>
+  </div>`;
+  setTimeout(()=>{
+    mkChart('ch-ov-reach',{type:'bar',data:{labels:PLATS.map(x=>x.name),datasets:[
+      {data:PLATS.map(pl=>d[pl.id]?.reach||0),backgroundColor:PLATS.map(pl=>pl.color+'55'),borderColor:PLATS.map(pl=>pl.color),borderWidth:1,borderRadius:4,yAxisID:'y'},
+      {type:'line',data:PLATS.map(pl=>d[pl.id]?.er||0),borderColor:'#f5a623',backgroundColor:'transparent',pointBackgroundColor:'#f5a623',pointRadius:3,tension:.3,yAxisID:'y1'}
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{
+      y:{ticks:{callback:v=>v>=10000?(v/10000).toFixed(0)+'w':v,...chartTick},grid:chartGrid},
+      y1:{position:'right',ticks:{callback:v=>v+'%',...chartTick},grid:{display:false}},
+      x:{ticks:chartTick}}}});
+    mkChart('ch-ov-dealer',{type:'bar',data:{labels:DEALERS.map(x=>x.name),datasets:[{data:DEALERS.map(dl=>d[dl.id]?.followers||0),backgroundColor:DEALERS.map(dl=>dl.color+'55'),borderColor:DEALERS.map(dl=>dl.color),borderWidth:1,borderRadius:4}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:chartTick,grid:chartGrid},x:{ticks:chartTick}}}});
+  },0);
+}
+
+// ── Official ──────────────────────────────────────────────
+function renderOfficial(){
+  const d=gd(),p=gp();
+  const topPl=PLATS.reduce((a,pl)=>(d[pl.id]?.reach||0)>(d[a.id]?.reach||0)?pl:a,PLATS[0]);
+  const topEr=PLATS.reduce((a,pl)=>(d[pl.id]?.er||0)>(d[a.id]?.er||0)?pl:a,PLATS[0]);
+  document.getElementById('view-official').innerHTML=`
+  <div class="kpi-row">
+    ${kcard(t('off_best_reach'),topPl.name,fmtNum(d[topPl.id]?.reach),'delta-fl')}
+    ${kcard(t('off_best_er'),topEr.name,topEr.name+' '+d[topEr.id]?.er+'%','delta-up')}
+    ${kcard(t('off_total_posts'),PLATS.reduce((s,pl)=>(d[pl.id]?.posts||0)+s,0),t('weekly_stats'),'delta-fl')}
+    ${kcard(t('off_tt_comp'),d.tt?.completion+'%',d.tt?.completion>=KPI.tt_completion?'▲ '+t('kpi_achieved'):'▼ '+t('kpi_behind'),d.tt?.completion>=KPI.tt_completion?'delta-up':'delta-dn')}
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">${t('off_reach_trend')}</div><div style="position:relative;height:190px"><canvas id="ch-off-reach"></canvas></div></div>
+    <div class="card"><div class="card-title">${t('off_er_trend')}</div><div style="position:relative;height:190px"><canvas id="ch-off-er"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-title">${t('off_detail')}</div>
+    <table class="tbl">
+      <tr><th>${t('platform')}</th><th>${t('reach')}</th><th>${t('er')}</th><th>${t('followers')}</th><th>${t('posts')}</th><th>${t('special')}</th><th>${t('wow')}</th></tr>
+      ${PLATS.map(pl=>{
+        const pd=d[pl.id]||{},pp=p?p[pl.id]:null;
+        const erTarget=KPI[pl.id+'_er']||2.5,erOk=(pd.er||0)>=erTarget;
+        const special=pl.id==='li'?`${t('clicks')} ${pd.clicks||0}`:pl.id==='tt'?`${t('completion')} ${pd.completion||0}%`:pl.id==='yt'?`Watch ${Math.round((pd.watch_min||0)/60)}h`:`${t('impressions')} ${fmtNum(pd.impressions)}`;
+        return`<tr><td><div class="plat-cell"><span class="pdot" style="background:${pl.color}"></span>${pl.name}</div></td>
+          <td>${fmtNum(pd.reach)}</td>
+          <td><span style="color:${erOk?'#3dd68c':'#f76b6b'}">${pd.er||0}%</span> <span style="font-size:10px;color:#555b68">${t('off_target')} ${erTarget}%</span></td>
+          <td>${(pd.followers||0)>0?'+':''+(pd.followers||0)}</td><td>${pd.posts||0}</td>
+          <td style="color:#8b909e">${special}</td><td>${deltaTag(pd,pp,'reach')}</td></tr>`;}).join('')}
+    </table>
+  </div>`;
+  setTimeout(()=>{
+    const labels=WEEKS.map(wk=>wlabelStr(wk).split(' – ')[0]);
+    mkChart('ch-off-reach',{type:'line',data:{labels,datasets:PLATS.map(pl=>({label:pl.name,data:WEEKS.map(wk=>DB[wk]?.[pl.id]?.reach||0),borderColor:pl.color,backgroundColor:'transparent',pointRadius:2,tension:.3,borderWidth:1.5}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v>=10000?(v/10000).toFixed(0)+'w':v,...chartTick},grid:chartGrid},x:{ticks:{...chartTick,maxRotation:30}}}}});
+    mkChart('ch-off-er',{type:'line',data:{labels,datasets:PLATS.map(pl=>({label:pl.name,data:WEEKS.map(wk=>DB[wk]?.[pl.id]?.er||0),borderColor:pl.color,backgroundColor:'transparent',pointRadius:2,tension:.3,borderWidth:1.5}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+'%',...chartTick},grid:chartGrid},x:{ticks:{...chartTick,maxRotation:30}}}}});
+  },0);
+}
+
+// ── Dealer ────────────────────────────────────────────────
+function renderDealer(){
+  const d=gd();
+  const totals=DEALERS.reduce((s,dl)=>{const dd=d[dl.id]||{};s.lives+=(dd.lives||0);s.viewers+=(dd.live_viewers||0);s.leads+=(dd.live_leads||0);return s;},{lives:0,viewers:0,leads:0});
+  document.getElementById('view-dealer').innerHTML=`
+  <div class="dealer-grid">${DEALERS.map(dl=>{
+    const dd=d[dl.id]||{};
+    return`<div class="dealer-card">
+      <div class="dealer-header">
+        <div><div class="dealer-name"><span class="pdot" style="background:${dl.color};display:inline-block;vertical-align:middle;margin-right:6px"></span>${dl.name}</div><div class="dealer-city">${dl.city}</div></div>
+        ${(dd.lives||0)>0?`<div class="live-pill">${t('deal_lives')} ${dd.lives}</div>`:''}
+      </div>
+      <div class="dealer-stat"><span class="dstat-l">${t('followers')}</span><span class="dstat-v" style="color:${dl.color}">+${dd.followers||0}</span></div>
+      <div class="dealer-stat"><span class="dstat-l">${t('posts')}</span><span class="dstat-v">${dd.posts||0}</span></div>
+      <div class="dealer-stat"><span class="dstat-l">${t('er')}</span><span class="dstat-v">${dd.er||0}%</span></div>
+      <div class="dealer-stat"><span class="dstat-l">${t('deal_viewers')}</span><span class="dstat-v">${fmtNum(dd.live_viewers)}</span></div>
+      <div class="dealer-stat"><span class="dstat-l">${t('deal_leads')}</span><span class="dstat-v" style="color:#3dd68c">${dd.live_leads||0}</span></div>
+    </div>`;}).join('')}</div>
+  <div class="card">
+    <div class="card-title">${t('deal_live_summary')}</div>
+    <table class="tbl">
+      <tr><th>${lang==='zh'?'经销商':'Dealer'}</th><th>${t('deal_lives')}</th><th>${t('deal_viewers')}</th><th>${t('deal_avg_view')}</th><th>${t('deal_leads')}</th><th>${t('deal_leads_per')}</th></tr>
+      ${DEALERS.map(dl=>{const dd=d[dl.id]||{};const avg=dd.lives>0?Math.round((dd.live_viewers||0)/dd.lives):0;const lpl=dd.lives>0?Math.round((dd.live_leads||0)/dd.lives):0;
+        return`<tr><td><div class="plat-cell"><span class="pdot" style="background:${dl.color}"></span>${dl.name}</div></td><td>${dd.lives||0}</td><td>${fmtNum(dd.live_viewers)}</td><td>${fmtNum(avg)}</td><td style="color:#3dd68c">${dd.live_leads||0}</td><td>${lpl}</td></tr>`;}).join('')}
+      <tr style="border-top:1px solid rgba(255,255,255,.12);font-weight:500"><td>${t('deal_total')}</td><td>${totals.lives}</td><td>${fmtNum(totals.viewers)}</td><td>${totals.lives>0?Math.round(totals.viewers/totals.lives):0}</td><td style="color:#3dd68c">${totals.leads}</td><td>${totals.lives>0?Math.round(totals.leads/totals.lives):0}</td></tr>
+    </table>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-title">${t('deal_trend')}</div>
+    <div style="position:relative;height:180px"><canvas id="ch-deal-trend"></canvas></div>
+  </div>`;
+  setTimeout(()=>{
+    const labels=WEEKS.map(wk=>wlabelStr(wk).split(' – ')[0]);
+    mkChart('ch-deal-trend',{type:'line',data:{labels,datasets:DEALERS.map(dl=>({label:dl.name,data:WEEKS.map(wk=>DB[wk]?.[dl.id]?.live_leads||0),borderColor:dl.color,backgroundColor:'transparent',pointRadius:2,tension:.3,borderWidth:1.5}))},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8b909e',font:{size:11},boxWidth:10}}},scales:{y:{ticks:chartTick,grid:chartGrid},x:{ticks:{...chartTick,maxRotation:30}}}}});
+  },0);
+}
+
+// ── Website ───────────────────────────────────────────────
+function renderWebsite(){
+  const d=gd()?.web||{},p=gp()?.web;
+  const srcTotal=(d.src_social||0)+(d.src_search||0)+(d.src_direct||0)+(d.src_other||0)||100;
+  const dr=deltaInfo(d,p,'sessions'),lr=deltaInfo(d,p,'leads');
+  const bounceDir=p?(d.bounce<p.bounce?'▼ '+t('web_improve'):'▲ '+t('web_rise')):'—';
+  const bounceCls=p?(d.bounce<p.bounce?'delta-up':'delta-dn'):'delta-fl';
+  document.getElementById('view-website').innerHTML=`
+  <div class="kpi-row">
+    ${kcard(t('web_sessions'),fmtNum(d.sessions),dr.txt,dr.cls)}
+    ${kcard(t('web_users'),fmtNum(d.users),deltaInfo(d,p,'users').txt,deltaInfo(d,p,'users').cls)}
+    ${kcard(t('web_leads'),(d.leads||0)+'',lr.txt,lr.cls)}
+    ${kcard(t('web_bounce'),fmtPct(d.bounce),bounceDir,bounceCls)}
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-title">${t('web_trend')}</div><div style="position:relative;height:200px"><canvas id="ch-web-trend"></canvas></div></div>
+    <div class="card">
+      <div class="card-title">${t('web_src')}</div>
+      <div style="display:flex;align-items:center;gap:20px;height:200px">
+        <div style="position:relative;height:160px;flex:0 0 160px"><canvas id="ch-web-src"></canvas></div>
+        <div style="flex:1">
+          ${[[t('src_social'),d.src_social,'#e1306c'],[t('src_search'),d.src_search,'#4f9cf9'],[t('src_direct'),d.src_direct,'#3dd68c'],[t('src_other'),d.src_other,'#555b68']].map(([l,v,c])=>`
+          <div class="src-row"><span class="src-label">${l}</span>
+            <div class="src-bar"><div class="src-fill" style="width:${Math.round((v||0)/srcTotal*100)}%;background:${c}"></div></div>
+            <span class="src-val">${Math.round((v||0)/srcTotal*100)}%</span>
+          </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+  setTimeout(()=>{
+    const labels=WEEKS.map(wk=>wlabelStr(wk).split(' – ')[0]);
+    mkChart('ch-web-trend',{type:'line',data:{labels,datasets:[
+      {label:t('web_sessions'),data:WEEKS.map(wk=>DB[wk]?.web?.sessions||0),borderColor:'#4f9cf9',backgroundColor:'transparent',pointRadius:2,tension:.3,yAxisID:'y'},
+      {label:t('web_leads'),data:WEEKS.map(wk=>DB[wk]?.web?.leads||0),borderColor:'#3dd68c',backgroundColor:'transparent',pointRadius:2,tension:.3,yAxisID:'y1'}
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8b909e',font:{size:11},boxWidth:10}}},scales:{
+      y:{ticks:{callback:v=>v>=1000?(v/1000).toFixed(0)+'k':v,...chartTick},grid:chartGrid},
+      y1:{position:'right',ticks:chartTick,grid:{display:false}},x:{ticks:{...chartTick,maxRotation:30}}}}});
+    const d2=gd()?.web||{};
+    mkChart('ch-web-src',{type:'doughnut',data:{labels:[t('src_social'),t('src_search'),t('src_direct'),t('src_other')],datasets:[{data:[d2.src_social,d2.src_search,d2.src_direct,d2.src_other],backgroundColor:['#e1306c88','#4f9cf988','#3dd68c88','#55586888'],borderColor:['#e1306c','#4f9cf9','#3dd68c','#555868'],borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false}}}});
+  },0);
+}
+
+// ── KPI ───────────────────────────────────────────────────
+function renderKPI(){
+  const cumReach=PLATS.reduce((s,pl)=>s+WEEKS.reduce((ws,wk)=>(DB[wk]?.[pl.id]?.reach||0)+ws,0),0);
+  const cumFol=PLATS.reduce((s,pl)=>s+WEEKS.reduce((ws,wk)=>(DB[wk]?.[pl.id]?.followers||0)+ws,0),0)+DEALERS.reduce((s,dl)=>s+WEEKS.reduce((ws,wk)=>(DB[wk]?.[dl.id]?.followers||0)+ws,0),0);
+  const cumWebLeads=WEEKS.reduce((s,wk)=>(DB[wk]?.web?.leads||0)+s,0);
+  const cumDealerLeads=WEEKS.reduce((s,wk)=>DEALERS.reduce((ds,dl)=>(DB[wk]?.[dl.id]?.live_leads||0)+ds,s),0);
+  const curInsEr=DB[WEEKS[curIdx]]?.ins?.er||0;
+  const curTT=DB[WEEKS[curIdx]]?.tt?.completion||0;
+
+  const kpis=[
+    {label:t('kpi_reach'),current:cumReach,target:KPI.total_reach,disp:fmtNum(cumReach),tdisp:fmtNum(KPI.total_reach)},
+    {label:t('kpi_fol'),current:cumFol,target:KPI.total_followers,disp:'+'+cumFol,tdisp:'+'+KPI.total_followers},
+    {label:t('kpi_web_leads'),current:cumWebLeads,target:KPI.web_leads,disp:cumWebLeads+'',tdisp:KPI.web_leads+''},
+    {label:t('kpi_dealer_leads'),current:cumDealerLeads,target:KPI.dealer_live_leads,disp:cumDealerLeads+'',tdisp:KPI.dealer_live_leads+''},
+    {label:t('kpi_ins_er'),current:curInsEr,target:KPI.ins_er,disp:curInsEr+'%',tdisp:KPI.ins_er+'%',weekly:true},
+    {label:t('kpi_tt'),current:curTT,target:KPI.tt_completion,disp:curTT+'%',tdisp:KPI.tt_completion+'%',weekly:true},
+  ];
+
+  document.getElementById('view-kpi').innerHTML=`
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+    <div class="sec-title" style="margin-bottom:0;border:none">${t('kpi_quarterly')}</div>
+    <button class="btn" onclick="toggleKPI()">${t('btn_edit_kpi')}</button>
+  </div>
+  <div class="grid-2">${kpis.map(k=>{
+    const pct=Math.min(100,Math.round(k.current/k.target*100)),bc=barColor(pct);
+    const status=pct>=100?t('kpi_achieved'):pct>=70?t('kpi_good'):pct>=40?t('kpi_watch'):t('kpi_behind');
+    const statusColor=pct>=100?'#3dd68c':pct>=70?'#4f9cf9':pct>=40?'#f5a623':'#f76b6b';
+    return`<div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div class="card-title" style="margin-bottom:0">${k.label}</div>
+        <span class="tag" style="background:${statusColor}22;color:${statusColor}">${status}</span>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:12px">
+        <span style="font-size:26px;font-weight:400;font-family:'DM Mono',monospace;color:${bc}">${k.disp}</span>
+        <span style="font-size:12px;color:#555b68">/ ${k.tdisp}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="flex:1;height:6px;background:#21262f;border-radius:3px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${bc};border-radius:3px;transition:width .5s"></div></div>
+        <span style="font-family:'DM Mono',monospace;font-size:13px;color:${bc};flex:0 0 38px;text-align:right">${pct}%</span>
+      </div>
+      <div style="font-size:11px;color:#555b68;margin-top:8px">${!k.weekly?WEEKS.length+' '+t('kpi_cumulative'):t('kpi_weekly')}</div>
+    </div>`;}).join('')}</div>
+  <div class="card">
+    <div class="card-title">${t('kpi_leads_chart')}</div>
+    <div style="position:relative;height:200px"><canvas id="ch-kpi-leads"></canvas></div>
+  </div>`;
+  setTimeout(()=>{
+    const labels=WEEKS.map(wk=>wlabelStr(wk).split(' – ')[0]);
+    let cW=0,cD=0;
+    mkChart('ch-kpi-leads',{type:'line',data:{labels,datasets:[
+      {label:t('kpi_web_leads_label'),data:WEEKS.map(wk=>{cW+=(DB[wk]?.web?.leads||0);return cW;}),borderColor:'#3dd68c',backgroundColor:'transparent',pointRadius:2,tension:.3},
+      {label:t('kpi_dealer_leads_label'),data:WEEKS.map(wk=>{cD+=DEALERS.reduce((s,dl)=>(DB[wk]?.[dl.id]?.live_leads||0)+s,0);return cD;}),borderColor:'#f5a623',backgroundColor:'transparent',pointRadius:2,tension:.3},
+    ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8b909e',font:{size:11},boxWidth:10}}},scales:{y:{ticks:chartTick,grid:chartGrid},x:{ticks:{...chartTick,maxRotation:30}}}}});
+  },0);
+}
+
+// ── Export Excel ──────────────────────────────────────────
+function exportExcel(){
+  const wb=XLSX.utils.book_new(),wk=WEEKS[curIdx],d=DB[wk]||{};
+  const offRows=[[t('platform'),t('reach'),t('er'),t('followers'),t('posts'),t('special')]];
+  PLATS.forEach(pl=>{const pd=d[pl.id]||{};const sp=pl.id==='li'?pd.clicks:pl.id==='tt'?pd.completion:pl.id==='yt'?pd.watch_min:pd.impressions;offRows.push([pl.name,pd.reach||0,pd.er||0,pd.followers||0,pd.posts||0,sp||0]);});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(offRows),lang==='zh'?'官方账号':'Official');
+
+  const dlRows=[[lang==='zh'?'经销商':'Dealer','City',t('followers'),t('posts'),t('deal_lives'),t('deal_viewers'),t('deal_leads')]];
+  DEALERS.forEach(dl=>{const dd=d[dl.id]||{};dlRows.push([dl.name,dl.city,dd.followers||0,dd.posts||0,dd.lives||0,dd.live_viewers||0,dd.live_leads||0]);});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(dlRows),lang==='zh'?'经销商':'Dealers');
+
+  const wd=d.web||{};
+  const webRows=[['Metric','Value'],[t('web_sessions'),wd.sessions||0],[t('web_users'),wd.users||0],[t('web_leads'),wd.leads||0],[t('web_bounce')+'%',wd.bounce||0],[t('src_social')+'%',wd.src_social||0],[t('src_search')+'%',wd.src_search||0]];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(webRows),lang==='zh'?'官网':'Website');
+
+  const histRows=[['Week',...PLATS.map(p=>p.name+' Reach'),...PLATS.map(p=>p.name+' ER%')]];
+  WEEKS.forEach(w=>{histRows.push([wlabelStr(w),...PLATS.map(pl=>DB[w]?.[pl.id]?.reach||0),...PLATS.map(pl=>DB[w]?.[pl.id]?.er||0)]);});
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(histRows),lang==='zh'?'历史数据':'History');
+
+  XLSX.writeFile(wb,`iCAUR_Weekly_Report_${wk}.xlsx`);
+}
+
+// ── Export PDF ────────────────────────────────────────────
+function exportPDF(){
+  const wk=WEEKS[curIdx],d=DB[wk]||{};
+  const totalReach=PLATS.reduce((s,pl)=>(d[pl.id]?.reach||0)+s,0);
+  const totalFol=PLATS.reduce((s,pl)=>(d[pl.id]?.followers||0)+s,0)+DEALERS.reduce((s,dl)=>(d[dl.id]?.followers||0)+s,0);
+  const avgEr=(PLATS.reduce((s,pl)=>(d[pl.id]?.er||0)+s,0)/PLATS.length).toFixed(2);
+  const totalLeads=DEALERS.reduce((s,dl)=>(d[dl.id]?.live_leads||0)+s,0)+(d.web?.leads||0);
+  const win=window.open('','_blank');
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>iCAUR ${t('pdf_title')} ${wlabelStr(wk)}</title>
+  <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;font-size:12px;color:#111;padding:32px;background:#fff}
+  .hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid #111}
+  .brand{font-size:22px;font-weight:700}.brand span{color:#4f9cf9}
+  .meta{text-align:right;font-size:11px;color:#666}
+  .row4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+  .kc{background:#f5f7fa;border-radius:8px;padding:14px 16px}
+  .kc-l{font-size:10px;color:#888;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+  .kc-v{font-size:22px;font-weight:700}
+  h2{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;margin:20px 0 10px;padding-bottom:6px;border-bottom:1px solid #eee}
+  table{width:100%;border-collapse:collapse;margin-bottom:20px}
+  th{background:#f5f7fa;padding:7px 10px;text-align:right;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#888}
+  th:first-child{text-align:left}td{padding:7px 10px;text-align:right;border-bottom:1px solid #f0f0f0;font-size:12px}
+  td:first-child{text-align:left;font-weight:500}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .ftr{margin-top:32px;padding-top:12px;border-top:1px solid #eee;font-size:10px;color:#aaa;display:flex;justify-content:space-between}
+  </style></head><body>
+  <div class="hdr">
+    <div><div class="brand">i<span>CAUR</span> UAE</div><div style="font-size:13px;color:#666;margin-top:3px">${t('pdf_title')}</div></div>
+    <div class="meta"><div style="font-size:14px;font-weight:700">${wlabelStr(wk)}</div><div>Classic Never Fades</div><div>${t('pdf_generated')}: ${new Date().toLocaleDateString()}</div></div>
+  </div>
+  <div class="row4">
+    <div class="kc"><div class="kc-l">${t('total_reach')}</div><div class="kc-v">${fmtNum(totalReach)}</div></div>
+    <div class="kc"><div class="kc-l">${t('total_followers')}</div><div class="kc-v">+${totalFol}</div></div>
+    <div class="kc"><div class="kc-l">${t('avg_er')}</div><div class="kc-v">${avgEr}%</div></div>
+    <div class="kc"><div class="kc-l">${t('total_leads')}</div><div class="kc-v">${totalLeads}</div></div>
+  </div>
+  <h2>${t('pdf_official')}</h2>
+  <table><tr><th>${t('platform')}</th><th>${t('reach')}</th><th>${t('er')}</th><th>${t('followers')}</th><th>${t('posts')}</th></tr>
+  ${PLATS.map(pl=>{const pd=d[pl.id]||{};return`<tr><td><span class="dot" style="background:${pl.color}"></span>${pl.name}</td><td>${fmtNum(pd.reach)}</td><td>${pd.er||0}%</td><td>${(pd.followers||0)>0?'+':''+(pd.followers||0)}</td><td>${pd.posts||0}</td></tr>`;}).join('')}
+  </table>
+  <h2>${t('pdf_dealer')}</h2>
+  <table><tr><th>${lang==='zh'?'经销商':'Dealer'}</th><th>${t('followers')}</th><th>${t('deal_lives')}</th><th>${t('deal_viewers')}</th><th>${t('deal_leads')}</th></tr>
+  ${DEALERS.map(dl=>{const dd=d[dl.id]||{};return`<tr><td><span class="dot" style="background:${dl.color}"></span>${dl.name}</td><td>+${dd.followers||0}</td><td>${dd.lives||0}</td><td>${fmtNum(dd.live_viewers)}</td><td>${dd.live_leads||0}</td></tr>`;}).join('')}
+  </table>
+  <h2>${t('pdf_website')}</h2>
+  <table><tr><th>Metric</th><th>Value</th></tr>
+  <tr><td>${t('web_sessions')}</td><td>${fmtNum(d.web?.sessions)}</td></tr>
+  <tr><td>${t('web_users')}</td><td>${fmtNum(d.web?.users)}</td></tr>
+  <tr><td>${t('web_leads')}</td><td>${d.web?.leads||0}</td></tr>
+  <tr><td>${t('web_bounce')}</td><td>${d.web?.bounce||0}%</td></tr>
+  </table>
+  <div class="ftr"><span>${t('pdf_footer')}</span><span>${t('pdf_period')}: ${wlabelStr(wk)}</span></div>
+  <script>window.onload=function(){window.print();}<\/script>
+  </body></html>`);
+  win.document.close();
+}
+
+// ── Main ──────────────────────────────────────────────────
+function render(){
+  if(curView==='overview')renderOverview();
+  else if(curView==='official')renderOfficial();
+  else if(curView==='dealer')renderDealer();
+  else if(curView==='website')renderWebsite();
+  else if(curView==='kpi')renderKPI();
+}
+
+// Init
+applyStaticTranslations();
+document.getElementById('wlabel').textContent=wlabelStr(WEEKS[curIdx]);
+updatePageMeta();
+render();
+</script>
+</body>
+</html>
